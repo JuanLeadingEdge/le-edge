@@ -1,1 +1,88 @@
-
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LE Production">
+<meta name="theme-color" content="#16181d">
+<title>LE Production</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../icon-192.png">
+<style>
+ html, body { margin: 0; height: 100%; background: #16181d; color: #ececec; font-family: -apple-system, system-ui, Arial, sans-serif; overflow: hidden; overscroll-behavior: none; }
+ body { position: fixed; inset: 0; }
+ * { box-sizing: border-box; }
+ #app { position: fixed; inset: 0; border: 0; margin: 0; padding: 0; width: 100%; height: 100%; background: #1e2127; }
+ #setup { display: none; overflow-y: auto; height: 100%; max-width: 640px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 40px) 24px calc(env(safe-area-inset-bottom) + 24px); }
+ #setup img { width: 84px; height: 84px; border-radius: 18px; }
+ h1 { font-size: 26px; margin: 18px 0 6px; }
+ p { color: #a7acb5; font-size: 16px; line-height: 1.45; }
+ textarea { width: 100%; height: 120px; margin-top: 10px; padding: 12px; border-radius: 12px; border: 1px solid #3b414c; background: #272b33; color: #ececec; font-size: 15px; }
+ button { margin-top: 14px; width: 100%; height: 54px; border: 0; border-radius: 12px; font-size: 18px; font-weight: 700; background: #e5201b; color: #fff; }
+ #err { color: #ff8a86; min-height: 22px; font-size: 15px; }
+ #reset { position: fixed; z-index: 2; right: 0; bottom: 0; width: 44px; height: 44px; opacity: 0; }
+</style>
+</head>
+<body>
+<!--
+ LE Production (PM tablet) home-screen wrapper (WO-064 #5, owner PROD). This file holds NO key and NO keyed link.
+ One-tap setup: LE Links > Device links > "PM Tablet - app" opens this page as .../le-edge/pm/#link=<the tablet link>.
+ The part after # never reaches GitHub. Add to Home Screen keeps that address, so the icon always opens the board.
+ The link is also kept on this tablet only (localStorage).
+ Reset: hold the bottom-right corner 2 seconds, or open this page with #reset.
+-->
+<div id="setup">
+ <img src="../apple-touch-icon.png" alt="">
+ <h1>LE Production</h1>
+ <p>Open this from <b>LE Links &rsaquo; Device links &rsaquo; PM Tablet - app</b> on the tablet, then add it to the home screen. Or paste the PM tablet link here. It stays only on this tablet.</p>
+ <textarea id="link" placeholder="Paste the PM tablet link" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+ <div id="err"></div>
+ <button id="save">Save and open</button>
+</div>
+<iframe id="app" title="LE Production" allow="clipboard-write; camera" style="display:none"></iframe>
+<div id="reset" aria-hidden="true"></div>
+<script>
+ var KEY_NAME = 'lePmTabletLink';
+ function stored() { try { return localStorage.getItem(KEY_NAME) || ''; } catch (e) { return ''; } }
+ function valid(u) { return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec\?(.*&)?k=[^&#\s]+/i.test(u); }
+ function showSetup(msg) {
+  var f = document.getElementById('app');
+  f.style.display = 'none'; f.removeAttribute('src');
+  document.getElementById('setup').style.display = 'block';
+  document.getElementById('err').textContent = msg || '';
+ }
+ function open(u) {
+  var f = document.getElementById('app');
+  document.getElementById('setup').style.display = 'none';
+  f.style.display = 'block';
+  if (f.src !== u) f.src = u;
+ }
+ document.getElementById('save').addEventListener('click', function () {
+  var u = document.getElementById('link').value.trim();
+  if (!valid(u)) { document.getElementById('err').textContent = 'That is not the PM tablet link. Copy it from LE Links > Device links > PM tablet.'; return; }
+  try { localStorage.setItem(KEY_NAME, u); } catch (e) {}
+  open(u);
+ });
+ function reset() {
+  if (!confirm('Forget the saved PM tablet link on this tablet?')) return;
+  try { localStorage.removeItem(KEY_NAME); } catch (e) {}
+  document.getElementById('link').value = '';
+  showSetup('');
+ }
+ var holdTimer = null, r = document.getElementById('reset');
+ r.addEventListener('touchstart', function () { holdTimer = setTimeout(reset, 2000); }, { passive: true });
+ r.addEventListener('touchend', function () { clearTimeout(holdTimer); });
+ r.addEventListener('mousedown', function () { holdTimer = setTimeout(reset, 2000); });
+ r.addEventListener('mouseup', function () { clearTimeout(holdTimer); });
+ if (location.hash === '#reset') { history.replaceState(null, '', location.pathname); reset(); }
+ var fromHash = (location.hash.match(/[#&]link=([^&]+)/) || [])[1], u = '';
+ if (fromHash) { try { u = decodeURIComponent(fromHash); if (valid(u)) localStorage.setItem(KEY_NAME, u); else u = ''; } catch (e) { u = ''; } }
+ if (!u) u = stored();
+ if (valid(u)) open(u); else showSetup('');
+</script>
+</body>
+</html>
