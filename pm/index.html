@@ -83,6 +83,8 @@
  if (fromHash) { try { u = decodeURIComponent(fromHash); if (valid(u)) localStorage.setItem(KEY_NAME, u); else u = ''; } catch (e) { u = ''; } }
  if (!u) u = stored();
  if (valid(u)) open(u); else showSetup('');
+ // Android "Install app": a pass-through service worker for this folder only.
+ if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js', { scope: './' }); } catch (e) {} }
 </script>
 </body>
 </html>
