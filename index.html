@@ -6,65 +6,55 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="LE Edge">
+<meta name="apple-mobile-web-app-title" content="LE Parts">
 <meta name="theme-color" content="#16181d">
-<title>LE Edge</title>
+<title>LE Parts receiver</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" href="icon-192.png">
-<!-- WO-058: OneSignal web push (app id is public). The service worker is OneSignalSDKWorker.js in this folder. -->
-<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="icon" href="../icon-192.png">
 <style>
   html, body { margin: 0; height: 100%; background: #16181d; color: #ececec; font-family: -apple-system, system-ui, Arial, sans-serif; overflow: hidden; overscroll-behavior: none; }
-  body { position: fixed; inset: 0; } /* the wrapper never scrolls or bounces */
-  /* The Edge page gets the whole screen and keeps itself clear of the notch and home bar (counted once, in the page). */
+  body { position: fixed; inset: 0; }
   * { box-sizing: border-box; }
-  #app { position: fixed; inset: 0; border: 0; margin: 0; padding: 0; display: block; width: 100%; height: 100%; max-width: 100%; background: #1e2127; }
-  #setup { display: none; overflow-y: auto; height: 100%; box-sizing: border-box; min-height: 100%; padding: calc(env(safe-area-inset-top) + 40px) 24px calc(env(safe-area-inset-bottom) + 24px); }
+  #app { position: fixed; inset: 0; border: 0; margin: 0; padding: 0; width: 100%; height: 100%; background: #1e2127; }
+  #setup { display: none; overflow-y: auto; height: 100%; max-width: 640px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 40px) 24px calc(env(safe-area-inset-bottom) + 24px); }
   #setup img { width: 84px; height: 84px; border-radius: 18px; }
   h1 { font-size: 26px; margin: 18px 0 6px; }
   p { color: #a7acb5; font-size: 16px; line-height: 1.45; }
-  textarea { box-sizing: border-box; width: 100%; height: 120px; margin-top: 10px; padding: 12px; border-radius: 12px; border: 1px solid #3b414c; background: #272b33; color: #ececec; font-size: 15px; }
-  button { margin-top: 14px; width: 100%; height: 54px; border: 0; border-radius: 12px; font-size: 18px; font-weight: 700; }
-  .go { background: #e5201b; color: #fff; }
-  .plain { background: #272b33; color: #ececec; }
+  textarea { width: 100%; height: 120px; margin-top: 10px; padding: 12px; border-radius: 12px; border: 1px solid #3b414c; background: #272b33; color: #ececec; font-size: 15px; }
+  button { margin-top: 14px; width: 100%; height: 54px; border: 0; border-radius: 12px; font-size: 18px; font-weight: 700; background: #e5201b; color: #fff; }
   #err { color: #ff8a86; min-height: 22px; font-size: 15px; }
   #reset { position: fixed; z-index: 2; right: 0; bottom: 0; width: 44px; height: 44px; opacity: 0; }
-  /* "Turn on notifications": iOS only asks after a tap in THIS page, so the bell lives here. It shows by itself whenever
-     notifications are not on (no handshake needed), bottom-left above the Edge page's tab bar. */
-  #notif { position: fixed; z-index: 3; left: 10px; bottom: calc(env(safe-area-inset-bottom) + 66px); display: none; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border-radius: 22px; background: #e5201b; color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
-  #notif button { margin: 0; width: auto; height: 32px; padding: 0 10px; font-size: 14px; font-weight: 700; border-radius: 16px; border: 0; }
-  #notif .on { background: #fff; color: #9e1a1f; }
-  #notif .x { background: rgba(255,255,255,.22); color: #fff; padding: 0 9px; }
 </style>
 </head>
 <body>
 <!--
-  LE Edge phone wrapper (WO-048). This file holds NO key and NO keyed link.
-  On first open it asks for the Edge phone link (LE Links > Device links > Manager Edge - Phone),
-  keeps it only on this phone (localStorage), and then shows it full screen.
-  Reset: press and hold the bottom-right corner for 2 seconds, or open this page with #reset.
+  LE Parts receiver (WO-074, receiver app owned by PROD; shelf audit inside it from CREDIT) home-screen / desktop wrapper.
+  This file holds NO key and NO keyed link.
+  One-tap setup: LE Links > Device links > "Parts receiver - Phone + desktop app" opens this page as .../le-edge/parts/#link=<the receiver link>.
+  Older installs that saved the shelf audit link keep working until the receiver link is opened once.
+  The part after # never reaches GitHub. Add to Home Screen (phone) or Install app (Chrome / Edge) keeps that address.
+  The link is also kept on this device only (localStorage).
+  Reset: hold the bottom-right corner 2 seconds, or open this page with #reset.
 -->
 <div id="setup">
-  <img src="apple-touch-icon.png" alt="">
-  <h1>LE Edge</h1>
-  <p>Paste your Edge phone link. Find it in <b>LE Links &rsaquo; Device links &rsaquo; Manager Edge - Phone</b> (tap Copy). It stays only on this phone.</p>
-  <textarea id="link" placeholder="Paste the Edge phone link" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+  <img src="../apple-touch-icon.png" alt="">
+  <h1>LE Parts receiver</h1>
+  <p>Open this from <b>LE Links &rsaquo; Device links &rsaquo; Parts receiver</b> on this phone or computer, then add it to the home screen (or Install app on a computer). Or paste the receiver link here. It stays only on this device.</p>
+  <textarea id="link" placeholder="Paste the receiver link" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
   <div id="err"></div>
-  <button class="go" id="save">Save and open</button>
+  <button id="save">Save and open</button>
 </div>
-<iframe id="app" title="LE Edge" allow="clipboard-write" style="display:none"></iframe>
+<iframe id="app" title="LE Parts receiver" allow="clipboard-write" style="display:none"></iframe>
 <div id="reset" aria-hidden="true"></div>
-<div id="diag" style="display:none;position:fixed;z-index:4;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);padding:10px;border-radius:10px;background:#000;color:#8fd18a;font:12px monospace;word-break:break-word"></div>
-<div id="notif"><span aria-hidden="true">&#128276;</span><button type="button" class="on" id="notifOn">Turn on notifications</button><button type="button" class="x" id="notifLater" aria-label="Hide for now">&#10005;</button></div>
 <script>
-  var KEY_NAME = 'leEdgePhoneLink';
-  function stored() { try { return localStorage.getItem(KEY_NAME) || ''; } catch (e) { return ''; } }
-  function valid(u) { return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec\?/.test(u) && /[?&]k=/.test(u); }
-  function phoneLink(u) { return /[?&]v=phone/.test(u) ? u : u + '&v=phone'; }
+  var KEY_NAME = 'leReceiverLink', OLD_KEY = 'leShelfAuditLink';
+  function stored() { try { return localStorage.getItem(KEY_NAME) || localStorage.getItem(OLD_KEY) || ''; } catch (e) { return ''; } }
+  /* Any keyed LE web app link: https://script.google.com/macros/s/<id>/exec?...<param>=<8+ letters/numbers> */
+  function valid(u) { return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec\?(.*&)?[A-Za-z]+=[A-Za-z0-9_-]{8,}/.test(u); }
   function showSetup(msg) {
-    document.getElementById('app').style.display = 'none';
-    document.getElementById('app').removeAttribute('src');
+    var f = document.getElementById('app');
+    f.style.display = 'none'; f.removeAttribute('src');
     document.getElementById('setup').style.display = 'block';
     document.getElementById('err').textContent = msg || '';
   }
@@ -72,90 +62,32 @@
     var f = document.getElementById('app');
     document.getElementById('setup').style.display = 'none';
     f.style.display = 'block';
-    f.src = u;
+    if (f.src !== u) f.src = u;
   }
   document.getElementById('save').addEventListener('click', function () {
     var u = document.getElementById('link').value.trim();
-    if (!valid(u)) { document.getElementById('err').textContent = 'That is not the Edge phone link. Copy it again from LE Links.'; return; }
-    u = phoneLink(u);
+    if (!valid(u)) { document.getElementById('err').textContent = 'That is not the receiver link. Copy it from LE Links > Device links > Parts receiver.'; return; }
     try { localStorage.setItem(KEY_NAME, u); } catch (e) {}
     open(u);
   });
   function reset() {
-    if (!confirm('Forget the saved Edge link on this phone?')) return;
-    try { localStorage.removeItem(KEY_NAME); } catch (e) {}
+    if (!confirm('Forget the saved receiver link on this device?')) return;
+    try { localStorage.removeItem(KEY_NAME); localStorage.removeItem(OLD_KEY); } catch (e) {}
     document.getElementById('link').value = '';
     showSetup('');
   }
   var holdTimer = null, r = document.getElementById('reset');
   r.addEventListener('touchstart', function () { holdTimer = setTimeout(reset, 2000); }, { passive: true });
   r.addEventListener('touchend', function () { clearTimeout(holdTimer); });
+  r.addEventListener('mousedown', function () { holdTimer = setTimeout(reset, 2000); });
+  r.addEventListener('mouseup', function () { clearTimeout(holdTimer); });
   if (location.hash === '#reset') { history.replaceState(null, '', location.pathname); reset(); }
-  var u = stored();
-  if (valid(u)) open(phoneLink(u)); else showSetup('');
-
-  // ---------- WO-058: notifications (OneSignal) + app icon badge ----------
-  var APP_ID = 'a934a2fe-4474-48dc-af9e-8827efb8c3ef', WRAPPER_VERSION = '58c';
-  var OS = null, LATER = false;
-  function notifOn() {
-    try { if (OS) return !!(OS.Notifications.permission && OS.User.PushSubscription.optedIn); } catch (e) {}
-    try { return typeof Notification !== 'undefined' && Notification.permission === 'granted' && !!OS; } catch (e) { return false; }
-  }
-  // Apps Script nests the Edge page inside Google's frames: send to every frame under ours (the page checks our origin).
-  function toFrames(win, msg, depth) {
-    if (!win || depth > 4) return;
-    try { win.postMessage(msg, '*'); } catch (e) {}
-    try { for (var i = 0; i < win.frames.length; i++) toFrames(win.frames[i], msg, depth + 1); } catch (e) {}
-  }
-  function tellApp() {
-    var f = document.getElementById('app');
-    if (f && f.contentWindow) toFrames(f.contentWindow, { type: 'le-notif', on: notifOn() }, 0);
-    // The bell shows by itself whenever notifications are not on (not waiting for the page or for OneSignal).
-    document.getElementById('notif').style.display = !notifOn() && !LATER ? 'flex' : 'none';
-    diag();
-  }
-  window.OneSignalDeferred = window.OneSignalDeferred || [];
-  window.OneSignalDeferred.push(async function (OneSignal) {
-    try {
-      await OneSignal.init({ appId: APP_ID, serviceWorkerPath: 'le-edge/OneSignalSDKWorker.js', serviceWorkerParam: { scope: '/le-edge/' } });
-      OS = OneSignal;
-      await OneSignal.login('le-manager'); // the Manager's phone (LE Core pushes to external id "le-manager")
-      OneSignal.Notifications.addEventListener('permissionChange', tellApp);
-      OneSignal.User.PushSubscription.addEventListener('change', tellApp);
-    } catch (e) { OS = null; }
-    tellApp();
-  });
-  document.getElementById('notifOn').addEventListener('click', async function () {
-    try {
-      if (OS) { await OS.Notifications.requestPermission(); await OS.User.PushSubscription.optIn(); }
-      else if (typeof Notification !== 'undefined') { await Notification.requestPermission(); } // OneSignal not loaded yet: ask anyway
-    } catch (e) {}
-    tellApp();
-  });
-  document.getElementById('notifLater').addEventListener('click', function () { LATER = true; tellApp(); });
-  // Diagnostics (no secrets): open with #diag, or hold the bell for 2 seconds.
-  function diag() {
-    var el = document.getElementById('diag'); if (!el) return;
-    var perm = 'n/a'; try { perm = typeof Notification === 'undefined' ? 'no Notification API' : Notification.permission; } catch (e) {}
-    var sub = 'n/a'; try { sub = OS ? String(OS.User.PushSubscription.optedIn) : 'OneSignal not loaded'; } catch (e) {}
-    el.textContent = 'wrapper ' + WRAPPER_VERSION + ' | standalone ' + (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches) +
-      ' | permission ' + perm + ' | opted in ' + sub + ' | push API ' + ('PushManager' in window) + ' | badge API ' + !!navigator.setAppBadge;
-  }
-  var bellHold = null;
-  document.getElementById('notif').addEventListener('touchstart', function () { bellHold = setTimeout(function () { document.getElementById('diag').style.display = 'block'; diag(); }, 2000); }, { passive: true });
-  document.getElementById('notif').addEventListener('touchend', function () { clearTimeout(bellHold); });
-  if (location.hash === '#diag') setTimeout(function () { document.getElementById('diag').style.display = 'block'; diag(); }, 500);
-  tellApp(); // show the bell right away; OneSignal updates it when it loads
-  setTimeout(tellApp, 4000);
-  // Messages from the Edge page (it posts to window.top = this page): badge count and "hello".
-  window.addEventListener('message', function (e) {
-    if (!/(\.googleusercontent\.com|script\.google\.com)$/.test(String(e.origin || '').replace(/:\d+$/, ''))) return;
-    var d = e.data || {};
-    if (d.type === 'le-hello') tellApp();
-    if (d.type === 'le-badge' && typeof d.count === 'number' && navigator.setAppBadge) {
-      try { if (d.count > 0) navigator.setAppBadge(d.count); else navigator.clearAppBadge(); } catch (err) {}
-    }
-  });
+  var fromHash = (location.hash.match(/[#&]link=([^&]+)/) || [])[1], u = '';
+  if (fromHash) { try { u = decodeURIComponent(fromHash); if (valid(u)) { localStorage.setItem(KEY_NAME, u); history.replaceState(null, '', location.pathname); } else u = ''; } catch (e) { u = ''; } }
+  if (!u) u = stored();
+  if (valid(u)) open(u); else showSetup('');
+  /* Install app (Android, Chrome / Edge desktop): a pass-through service worker for this folder only. */
+  if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js', { scope: './' }); } catch (e) {} }
 </script>
 </body>
 </html>
