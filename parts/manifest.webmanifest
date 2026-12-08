@@ -1,6 +1,6 @@
 {
-  "name": "LE Shelf audit",
-  "short_name": "Shelf audit",
+  "name": "LE Parts receiver",
+  "short_name": "LE Parts",
   "id": "./",
   "start_url": "./",
   "display": "standalone",
@@ -8,7 +8,15 @@
   "background_color": "#16181d",
   "theme_color": "#16181d",
   "icons": [
-    { "src": "../icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "../icon-512.png", "sizes": "512x512", "type": "image/png" }
+    {
+      "src": "../icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
   ]
 }

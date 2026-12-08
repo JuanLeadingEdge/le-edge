@@ -6,9 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="LE Shelf audit">
+<meta name="apple-mobile-web-app-title" content="LE Parts">
 <meta name="theme-color" content="#16181d">
-<title>LE Shelf audit</title>
+<title>LE Parts receiver</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
 <link rel="icon" href="../icon-192.png">
@@ -29,26 +29,29 @@
 </head>
 <body>
 <!--
-  LE Shelf audit (parts shelf audit, WO-072, owner CREDIT) home-screen / desktop wrapper. This file holds NO key and NO keyed link.
-  One-tap setup: LE Links > Device links > "Shelf audit - app" opens this page as .../le-edge/parts/#link=<the shelf audit link>.
+  LE Parts receiver (WO-074, receiver app owned by PROD; shelf audit inside it from CREDIT) home-screen / desktop wrapper.
+  This file holds NO key and NO keyed link.
+  One-tap setup: LE Links > Device links > "Parts receiver - Phone + desktop app" opens this page as .../le-edge/parts/#link=<the receiver link>.
+  Older installs that saved the shelf audit link keep working until the receiver link is opened once.
   The part after # never reaches GitHub. Add to Home Screen (phone) or Install app (Chrome / Edge) keeps that address.
   The link is also kept on this device only (localStorage).
   Reset: hold the bottom-right corner 2 seconds, or open this page with #reset.
 -->
 <div id="setup">
   <img src="../apple-touch-icon.png" alt="">
-  <h1>LE Shelf audit</h1>
-  <p>Open this from <b>LE Links &rsaquo; Device links &rsaquo; Shelf audit - app</b> on this phone or computer, then add it to the home screen (or Install app on a computer). Or paste the shelf audit link here. It stays only on this device.</p>
-  <textarea id="link" placeholder="Paste the shelf audit link" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
+  <h1>LE Parts receiver</h1>
+  <p>Open this from <b>LE Links &rsaquo; Device links &rsaquo; Parts receiver</b> on this phone or computer, then add it to the home screen (or Install app on a computer). Or paste the receiver link here. It stays only on this device.</p>
+  <textarea id="link" placeholder="Paste the receiver link" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
   <div id="err"></div>
   <button id="save">Save and open</button>
 </div>
-<iframe id="app" title="LE Shelf audit" allow="clipboard-write" style="display:none"></iframe>
+<iframe id="app" title="LE Parts receiver" allow="clipboard-write" style="display:none"></iframe>
 <div id="reset" aria-hidden="true"></div>
 <script>
-  var KEY_NAME = 'leShelfAuditLink';
-  function stored() { try { return localStorage.getItem(KEY_NAME) || ''; } catch (e) { return ''; } }
-  function valid(u) { return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec\?(.*&)?a=[0-9a-f]+/i.test(u); }
+  var KEY_NAME = 'leReceiverLink', OLD_KEY = 'leShelfAuditLink';
+  function stored() { try { return localStorage.getItem(KEY_NAME) || localStorage.getItem(OLD_KEY) || ''; } catch (e) { return ''; } }
+  /* Any keyed LE web app link: https://script.google.com/macros/s/<id>/exec?...<param>=<8+ letters/numbers> */
+  function valid(u) { return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec\?(.*&)?[A-Za-z]+=[A-Za-z0-9_-]{8,}/.test(u); }
   function showSetup(msg) {
     var f = document.getElementById('app');
     f.style.display = 'none'; f.removeAttribute('src');
@@ -63,13 +66,13 @@
   }
   document.getElementById('save').addEventListener('click', function () {
     var u = document.getElementById('link').value.trim();
-    if (!valid(u)) { document.getElementById('err').textContent = 'That is not the shelf audit link. Copy it from LE Links > Device links > Shelf audit.'; return; }
+    if (!valid(u)) { document.getElementById('err').textContent = 'That is not the receiver link. Copy it from LE Links > Device links > Parts receiver.'; return; }
     try { localStorage.setItem(KEY_NAME, u); } catch (e) {}
     open(u);
   });
   function reset() {
-    if (!confirm('Forget the saved shelf audit link on this device?')) return;
-    try { localStorage.removeItem(KEY_NAME); } catch (e) {}
+    if (!confirm('Forget the saved receiver link on this device?')) return;
+    try { localStorage.removeItem(KEY_NAME); localStorage.removeItem(OLD_KEY); } catch (e) {}
     document.getElementById('link').value = '';
     showSetup('');
   }
