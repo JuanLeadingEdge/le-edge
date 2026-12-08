@@ -58,7 +58,15 @@
     document.getElementById('setup').style.display = 'block';
     document.getElementById('err').textContent = msg || '';
   }
+  /* Desk PC (mouse, not touch): open the slim receiving-desk layout. Phones keep the phone layout. */
+  function deskUrl(u) {
+    var desk = false;
+    try { desk = window.matchMedia('(pointer: fine)').matches && !window.matchMedia('(pointer: coarse)').matches; } catch (e) {}
+    if (!desk || /[?&]view=/.test(u)) return u;
+    return u + (u.indexOf('?') < 0 ? '?' : '&') + 'view=desk';
+  }
   function open(u) {
+    u = deskUrl(u);
     var f = document.getElementById('app');
     document.getElementById('setup').style.display = 'none';
     f.style.display = 'block';
@@ -86,6 +94,16 @@
   if (fromHash) { try { u = decodeURIComponent(fromHash); if (valid(u)) { localStorage.setItem(KEY_NAME, u); history.replaceState(null, '', location.pathname); } else u = ''; } catch (e) { u = ''; } }
   if (!u) u = stored();
   if (valid(u)) open(u); else showSetup('');
+  /* Attention count from the app (WO-074): new FPS messages + hot parts arrived and not given.
+     Shows on the window title / taskbar and, for an installed app, on the app icon. No link or key is ever passed here. */
+  var BASE_TITLE = document.title;
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || typeof d !== 'object' || d.type !== 'le-badge') return;
+    var n = Math.max(0, Math.min(99, parseInt(d.count, 10) || 0));
+    document.title = n ? '(' + n + ') ' + BASE_TITLE : BASE_TITLE;
+    try { if (navigator.setAppBadge) { if (n) navigator.setAppBadge(n); else navigator.clearAppBadge(); } } catch (x) {}
+  });
   /* Install app (Android, Chrome / Edge desktop): a pass-through service worker for this folder only. */
   if ('serviceWorker' in navigator) { try { navigator.serviceWorker.register('sw.js', { scope: './' }); } catch (e) {} }
 </script>
