@@ -29,7 +29,6 @@
   .go { background: #e5201b; color: #fff; }
   .plain { background: #272b33; color: #ececec; }
   #err { color: #ff8a86; min-height: 22px; font-size: 15px; }
-  #reset { position: fixed; z-index: 2; right: 0; bottom: 0; width: 44px; height: 44px; opacity: 0; }
   /* "Turn on notifications": iOS only asks after a tap in THIS page, so the bell lives here. It shows by itself whenever
      notifications are not on (no handshake needed), bottom-left above the Edge page's tab bar. */
   #notif { position: fixed; z-index: 3; left: 10px; bottom: calc(env(safe-area-inset-bottom) + 66px); display: none; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border-radius: 22px; background: #e5201b; color: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
@@ -40,28 +39,57 @@
 </head>
 <body>
 <!--
-  LE Edge phone wrapper (WO-048). This file holds NO key and NO keyed link.
-  On first open it asks for the Edge phone link (LE Links > Device links > Manager Edge - Phone),
-  keeps it only on this phone (localStorage), and then shows it full screen.
-  Reset: press and hold the bottom-right corner for 2 seconds, or open this page with #reset.
+  LE Edge phone wrapper (WO-048, 12/16 "58e"). This file holds NO key and NO keyed link.
+  Setup: open LE Links > Device links > "Manager Edge - Phone app" on the phone (it ends in #link=...),
+  then Share > Add to Home Screen. The icon keeps that address, so the link travels with the icon
+  (the part after # never reaches GitHub). The manifest has no start_url on purpose: a start_url would
+  drop the #link part. Backup copies: localStorage + IndexedDB on this phone. Paste box = last resort.
+  Reset only on purpose: open this page with #reset (no hidden touch spot any more).
 -->
 <div id="setup">
   <img src="apple-touch-icon.png" alt="">
   <h1>LE Edge</h1>
-  <p>Paste your Edge phone link. Find it in <b>LE Links &rsaquo; Device links &rsaquo; Manager Edge - Phone</b> (tap Copy). It stays only on this phone.</p>
+  <p>This phone doesn't have your LE Edge link yet. <b>Ask Juan to text it to you</b>, open it, then tap <b>Share &rsaquo; Add to Home Screen</b> and use that new icon.</p>
+  <p>Or paste the link here. Find it in <b>LE Links &rsaquo; Device links &rsaquo; Manager Edge - Phone</b> (tap Copy). It stays only on this phone.</p>
   <textarea id="link" placeholder="Paste the Edge phone link" autocapitalize="off" autocorrect="off" spellcheck="false"></textarea>
   <div id="err"></div>
   <button class="go" id="save">Save and open</button>
 </div>
 <iframe id="app" title="LE Edge" allow="clipboard-write" style="display:none"></iframe>
-<div id="reset" aria-hidden="true"></div>
 <div id="diag" style="display:none;position:fixed;z-index:4;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);padding:10px;border-radius:10px;background:#000;color:#8fd18a;font:12px monospace;word-break:break-word"></div>
 <div id="notif"><span aria-hidden="true">&#128276;</span><button type="button" class="on" id="notifOn">Turn on notifications</button><button type="button" class="x" id="notifLater" aria-label="Hide for now">&#10005;</button></div>
 <script>
   var KEY_NAME = 'leEdgePhoneLink';
-  function stored() { try { return localStorage.getItem(KEY_NAME) || ''; } catch (e) { return ''; } }
   function valid(u) { return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec\?/.test(u) && /[?&]k=/.test(u); }
   function phoneLink(u) { return /[?&]v=phone/.test(u) ? u : u + '&v=phone'; }
+  // 1) The link carried by the icon's own address: ...le-edge/#link=<encoded Edge phone link>
+  function fromHash() {
+    var m = /[#&]link=([^&]+)/.exec(location.hash || '');
+    if (!m) return '';
+    var u = m[1];
+    try { u = decodeURIComponent(u); } catch (e) {}
+    return valid(u) ? phoneLink(u) : '';
+  }
+  // 2) Backup copies on this phone: localStorage (fast) + IndexedDB (kept separately).
+  function lsGet() { try { return localStorage.getItem(KEY_NAME) || ''; } catch (e) { return ''; } }
+  function lsSet(u) { try { localStorage.setItem(KEY_NAME, u); } catch (e) {} }
+  function idb(fn) {
+    try {
+      var req = indexedDB.open('le-edge-wrapper', 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore('kv'); };
+      req.onsuccess = function () { try { fn(req.result); } catch (e) {} };
+      req.onerror = function () { fn(null); };
+    } catch (e) { fn(null); }
+  }
+  function idbSet(u) { idb(function (db) { if (!db) return; try { db.transaction('kv', 'readwrite').objectStore('kv').put(u, KEY_NAME); } catch (e) {} }); }
+  function idbGet(cb) {
+    idb(function (db) {
+      if (!db) return cb('');
+      try { var g = db.transaction('kv', 'readonly').objectStore('kv').get(KEY_NAME); g.onsuccess = function () { cb(g.result || ''); }; g.onerror = function () { cb(''); }; }
+      catch (e) { cb(''); }
+    });
+  }
+  function keep(u) { lsSet(u); idbSet(u); try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {} }
   function showSetup(msg) {
     document.getElementById('app').style.display = 'none';
     document.getElementById('app').removeAttribute('src');
@@ -72,30 +100,38 @@
     var f = document.getElementById('app');
     document.getElementById('setup').style.display = 'none';
     f.style.display = 'block';
-    f.src = u;
+    if (f.getAttribute('src') !== u) f.src = u;
   }
   document.getElementById('save').addEventListener('click', function () {
     var u = document.getElementById('link').value.trim();
+    var m = /[#&]link=([^&]+)/.exec(u); if (m) { try { u = decodeURIComponent(m[1]); } catch (e) { u = m[1]; } }
     if (!valid(u)) { document.getElementById('err').textContent = 'That is not the Edge phone link. Copy it again from LE Links.'; return; }
     u = phoneLink(u);
-    try { localStorage.setItem(KEY_NAME, u); } catch (e) {}
+    keep(u);
     open(u);
   });
-  function reset() {
+  function forget() {
     if (!confirm('Forget the saved Edge link on this phone?')) return;
     try { localStorage.removeItem(KEY_NAME); } catch (e) {}
+    idb(function (db) { if (!db) return; try { db.transaction('kv', 'readwrite').objectStore('kv').delete(KEY_NAME); } catch (e) {} });
     document.getElementById('link').value = '';
     showSetup('');
   }
-  var holdTimer = null, r = document.getElementById('reset');
-  r.addEventListener('touchstart', function () { holdTimer = setTimeout(reset, 2000); }, { passive: true });
-  r.addEventListener('touchend', function () { clearTimeout(holdTimer); });
-  if (location.hash === '#reset') { history.replaceState(null, '', location.pathname); reset(); }
-  var u = stored();
-  if (valid(u)) open(phoneLink(u)); else showSetup('');
+  // Start: icon address first, then the saved copies, then the paste box.
+  (function start() {
+    if (location.hash === '#reset') { history.replaceState(null, '', location.pathname); forget(); return; }
+    var h = fromHash();
+    if (h) { keep(h); open(h); return; }      // the #link part stays in the address so "Add to Home Screen" keeps it
+    var u = lsGet();
+    if (valid(u)) { u = phoneLink(u); idbSet(u); open(u); return; }
+    idbGet(function (b) {
+      if (valid(b)) { b = phoneLink(b); lsSet(b); open(b); }
+      else showSetup('');
+    });
+  })();
 
   // ---------- WO-058: notifications (OneSignal) + app icon badge ----------
-  var APP_ID = 'a934a2fe-4474-48dc-af9e-8827efb8c3ef', WRAPPER_VERSION = '58c';
+  var APP_ID = 'a934a2fe-4474-48dc-af9e-8827efb8c3ef', WRAPPER_VERSION = '58e';
   var OS = null, LATER = false;
   function notifOn() {
     try { if (OS) return !!(OS.Notifications.permission && OS.User.PushSubscription.optedIn); } catch (e) {}
