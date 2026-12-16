@@ -2,7 +2,6 @@
   "name": "LE Parts receiver",
   "short_name": "LE Parts",
   "id": "./",
-  "start_url": "./",
   "display": "standalone",
   "scope": "./",
   "background_color": "#16181d",

@@ -24,7 +24,6 @@
  textarea { width: 100%; height: 120px; margin-top: 10px; padding: 12px; border-radius: 12px; border: 1px solid #3b414c; background: #272b33; color: #ececec; font-size: 15px; }
  button { margin-top: 14px; width: 100%; height: 54px; border: 0; border-radius: 12px; font-size: 18px; font-weight: 700; background: #e5201b; color: #fff; }
  #err { color: #ff8a86; min-height: 22px; font-size: 15px; }
- #reset { position: fixed; z-index: 2; right: 0; bottom: 0; width: 44px; height: 44px; opacity: 0; }
 </style>
 </head>
 <body>
@@ -33,7 +32,7 @@
  One-tap setup: LE Links > Device links > "<Name> - Estimator app (home screen)" opens this page as
  .../le-edge/est/#link=<his app link>. The part after # never reaches GitHub. Add to Home Screen keeps that
  address, so the icon always opens his app. The link is also kept on this phone only (localStorage).
- Reset: hold the bottom-right corner 2 seconds, or open this page with #reset.
+ Reset only on purpose: open this page with #reset (12/16: no hidden touch spot; backup copy in IndexedDB).
 -->
 <div id="setup">
  <img src="../apple-touch-icon.png" alt="">
@@ -44,9 +43,28 @@
  <button id="save">Save and open</button>
 </div>
 <iframe id="app" title="LE Estimator" allow="clipboard-write" style="display:none"></iframe>
-<div id="reset" aria-hidden="true"></div>
 <script>
  var KEY_NAME = 'leEstimatorLink';
+
+  /* 12/16: backup copy in IndexedDB + ask the phone to keep this app's data, so a cleared localStorage doesn't lose the link. */
+  function idb(fn) {
+    try {
+      var req = indexedDB.open('le-wrapper', 1);
+      req.onupgradeneeded = function () { req.result.createObjectStore('kv'); };
+      req.onsuccess = function () { try { fn(req.result); } catch (e) {} };
+      req.onerror = function () { fn(null); };
+    } catch (e) { fn(null); }
+  }
+  function idbSet(u) { idb(function (db) { if (!db) return; try { db.transaction('kv', 'readwrite').objectStore('kv').put(u, KEY_NAME); } catch (e) {} }); }
+  function idbDel() { idb(function (db) { if (!db) return; try { db.transaction('kv', 'readwrite').objectStore('kv').delete(KEY_NAME); } catch (e) {} }); }
+  function idbGet(cb) {
+    idb(function (db) {
+      if (!db) return cb('');
+      try { var g = db.transaction('kv', 'readonly').objectStore('kv').get(KEY_NAME); g.onsuccess = function () { cb(g.result || ''); }; g.onerror = function () { cb(''); }; }
+      catch (e) { cb(''); }
+    });
+  }
+  function keep(u) { try { localStorage.setItem(KEY_NAME, u); } catch (e) {} idbSet(u); try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {} }
  function stored() { try { return localStorage.getItem(KEY_NAME) || ''; } catch (e) { return ''; } }
  function valid(u) { return /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec\?(.*&)?e=[0-9a-f]{40}(&|$)/i.test(u); }
  function showSetup(msg) {
@@ -64,25 +82,21 @@
  document.getElementById('save').addEventListener('click', function () {
   var u = document.getElementById('link').value.trim();
   if (!valid(u)) { document.getElementById('err').textContent = 'That is not an Estimator app link. Ask Juan for yours.'; return; }
-  try { localStorage.setItem(KEY_NAME, u); } catch (e) {}
+  keep(u);
   open(u);
  });
  function reset() {
   if (!confirm('Forget the saved Estimator link on this phone?')) return;
-  try { localStorage.removeItem(KEY_NAME); } catch (e) {}
+  try { localStorage.removeItem(KEY_NAME); } catch (e) {} idbDel();
   document.getElementById('link').value = '';
   showSetup('');
  }
- var holdTimer = null, r = document.getElementById('reset');
- r.addEventListener('touchstart', function () { holdTimer = setTimeout(reset, 2000); }, { passive: true });
- r.addEventListener('touchend', function () { clearTimeout(holdTimer); });
- r.addEventListener('mousedown', function () { holdTimer = setTimeout(reset, 2000); });
- r.addEventListener('mouseup', function () { clearTimeout(holdTimer); });
  if (location.hash === '#reset') { history.replaceState(null, '', location.pathname); reset(); }
  var fromHash = (location.hash.match(/[#&]link=([^&]+)/) || [])[1], u = '';
- if (fromHash) { try { u = decodeURIComponent(fromHash); if (valid(u)) localStorage.setItem(KEY_NAME, u); else u = ''; } catch (e) { u = ''; } }
+ if (fromHash) { try { u = decodeURIComponent(fromHash); if (valid(u)) keep(u); else u = ''; } catch (e) { u = ''; } }
  if (!u) u = stored();
- if (valid(u)) open(u); else showSetup('');
+ if (valid(u)) { idbSet(u); open(u); }
+ else idbGet(function (b) { if (valid(b)) { try { localStorage.setItem(KEY_NAME, b); } catch (e) {} open(b); } else showSetup(''); });
 </script>
 </body>
 </html>

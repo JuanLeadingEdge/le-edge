@@ -2,7 +2,6 @@
   "name": "LE Production",
   "short_name": "LE Production",
   "id": "./",
-  "start_url": "./",
   "display": "standalone",
   "scope": "./",
   "background_color": "#16181d",
